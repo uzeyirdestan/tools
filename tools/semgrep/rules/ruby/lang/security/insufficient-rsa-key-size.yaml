@@ -1,0 +1,52 @@
+rules:
+- id: insufficient-rsa-key-size
+  message: >-
+    The RSA key size $SIZE is insufficient. RSA keys should be at least 3072 bits; 2048-bit keys are only acceptable for legacy
+    support. Plan a migration to post-quantum algorithms such as ML-KEM (key establishment)
+    or ML-DSA (signatures).
+  languages: [ruby]
+  severity: WARNING
+  metadata:
+    technology:
+    - ruby
+    category: security
+    references:
+    - https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt3r1.pdf
+    cwe:
+    - 'CWE-326: Inadequate Encryption Strength'
+    owasp:
+    - A03:2017 - Sensitive Data Exposure
+    - A02:2021 - Cryptographic Failures
+    - A04:2025 - Cryptographic Failures
+    subcategory:
+    - vuln
+    likelihood: HIGH
+    impact: MEDIUM
+    confidence: HIGH
+  patterns:
+  - pattern-either:
+    - pattern: OpenSSL::PKey::RSA.generate($SIZE,...)
+    - pattern: OpenSSL::PKey::RSA.new($SIZE, ...)
+    - patterns:
+      - pattern-either:
+        - patterns:
+          - pattern-inside: |
+              $ASSIGN = $SIZE
+              ...
+          - pattern-either:
+            - pattern: OpenSSL::PKey::RSA.new($ASSIGN, ...)
+            - pattern: OpenSSL::PKey::RSA.generate($ASSIGN, ...)
+        - patterns:
+          - pattern-inside: |
+              def $METHOD1(...)
+              ...
+              $ASSIGN = $SIZE
+              ...
+              end
+              ...
+          - pattern-either:
+            - pattern: OpenSSL::PKey::RSA.new($ASSIGN, ...)
+            - pattern: OpenSSL::PKey::RSA.generate($ASSIGN, ...)
+  - metavariable-comparison:
+      metavariable: $SIZE
+      comparison: $SIZE < 3072
